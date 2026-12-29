@@ -12,7 +12,7 @@ object BackupCodec {
 
     fun encode(categories: List<CategoryEntity>, todos: List<TodoEntity>): String {
         val root = JSONObject()
-        root.put("version", 1)
+        root.put("version", 2)
 
         val categoryArray = JSONArray()
         categories.forEach { category ->
@@ -32,6 +32,7 @@ object BackupCodec {
                     .put("id", todo.id)
                     .put("categoryId", todo.categoryId)
                     .put("title", todo.title)
+                    .put("details", todo.details)
                     .put("isDone", todo.isDone)
                     .put("sortOrder", todo.sortOrder)
                     .put("createdAt", todo.createdAt)
@@ -62,6 +63,7 @@ object BackupCodec {
                 id = item.getLong("id"),
                 categoryId = item.getLong("categoryId"),
                 title = item.getString("title"),
+                details = item.optString("details", ""),
                 isDone = item.optBoolean("isDone"),
                 sortOrder = item.optInt("sortOrder"),
                 createdAt = item.optLong("createdAt")

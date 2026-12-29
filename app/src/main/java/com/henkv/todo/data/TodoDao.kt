@@ -38,6 +38,12 @@ interface TodoDao {
     @Update
     suspend fun updateTodo(todo: TodoEntity)
 
+    @Query("UPDATE todos SET title = :title WHERE id = :id")
+    suspend fun updateTitle(id: Long, title: String)
+
+    @Query("UPDATE todos SET details = :details WHERE id = :id")
+    suspend fun updateDetails(id: Long, details: String)
+
     @Update
     suspend fun updateTodos(todos: List<TodoEntity>)
 
