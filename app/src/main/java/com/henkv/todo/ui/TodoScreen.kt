@@ -40,6 +40,8 @@ import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRowDefaults
+import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -263,10 +265,19 @@ private fun CategoryTabs(
     }
 
     Row(verticalAlignment = Alignment.CenterVertically) {
+        val selectedTabIndex = categories.indexOfFirst { it.id == selectedId }.coerceAtLeast(0)
         ScrollableTabRow(
-            selectedTabIndex = categories.indexOfFirst { it.id == selectedId }.coerceAtLeast(0),
+            selectedTabIndex = selectedTabIndex,
             modifier = Modifier.weight(1f),
-            edgePadding = 8.dp
+            edgePadding = 8.dp,
+            indicator = { tabPositions ->
+                if (tabPositions.isNotEmpty()) {
+                    val safeTabIndex = selectedTabIndex.coerceIn(0, tabPositions.lastIndex)
+                    TabRowDefaults.SecondaryIndicator(
+                        Modifier.tabIndicatorOffset(tabPositions[safeTabIndex])
+                    )
+                }
+            }
         ) {
             categories.forEach { category ->
                 Tab(
