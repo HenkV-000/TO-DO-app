@@ -92,6 +92,21 @@ class TodoViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun renameTodo(id: Long, title: String) {
+        val trimmed = title.trim()
+        if (trimmed.isEmpty()) return
+        viewModelScope.launch {
+            dao.updateTitle(id, trimmed)
+        }
+    }
+
+    fun updateTodoDetails(id: Long, details: String) {
+        val trimmed = details.trim()
+        viewModelScope.launch {
+            dao.updateDetails(id, trimmed)
+        }
+    }
+
     fun deleteTodo(todo: TodoEntity) {
         viewModelScope.launch {
             dao.deleteTodo(todo)

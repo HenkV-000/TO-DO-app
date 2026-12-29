@@ -1,43 +1,65 @@
 package com.henkv.todo.ui.theme
 
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
-
-private val DarkColorScheme = darkColorScheme(
-    primary = Purple80,
-    secondary = PurpleGrey80,
-    tertiary = Pink80
-)
 
 private val LightColorScheme = lightColorScheme(
-    primary = Purple40,
-    secondary = PurpleGrey40,
-    tertiary = Pink40
+    primary = ParchmentPrimaryLight,
+    onPrimary = ParchmentOnPrimaryLight,
+    primaryContainer = ParchmentPrimaryContainerLight,
+    onPrimaryContainer = ParchmentOnSurfaceLight,
+    secondary = ParchmentSecondaryLight,
+    onSecondary = ParchmentOnPrimaryLight,
+    background = ParchmentBackgroundLight,
+    onBackground = ParchmentOnSurfaceLight,
+    surface = ParchmentSurfaceLight,
+    onSurface = ParchmentOnSurfaceLight,
+    surfaceVariant = ParchmentSurfaceVariantLight,
+    onSurfaceVariant = ParchmentOnSurfaceVariantLight,
+    surfaceDim = ParchmentSurfaceVariantLight,
+    surfaceBright = ParchmentSurfaceLight,
+    surfaceContainerLowest = ParchmentSurfaceLight,
+    surfaceContainerLow = ParchmentSurfaceLight,
+    surfaceContainer = ParchmentSurfaceLight,
+    surfaceContainerHigh = ParchmentSurfaceLight,
+    surfaceContainerHighest = ParchmentSurfaceVariantLight,
+    outline = ParchmentOutlineLight,
+    outlineVariant = ParchmentOutlineVariantLight
+)
+
+private val DarkColorScheme = darkColorScheme(
+    primary = ParchmentPrimaryDark,
+    onPrimary = ParchmentOnPrimaryDark,
+    primaryContainer = ParchmentPrimaryContainerDark,
+    onPrimaryContainer = ParchmentOnSurfaceDark,
+    secondary = ParchmentSecondaryDark,
+    onSecondary = ParchmentOnPrimaryDark,
+    background = ParchmentBackgroundDark,
+    onBackground = ParchmentOnSurfaceDark,
+    surface = ParchmentSurfaceDark,
+    onSurface = ParchmentOnSurfaceDark,
+    surfaceVariant = ParchmentSurfaceVariantDark,
+    onSurfaceVariant = ParchmentOnSurfaceVariantDark,
+    surfaceDim = ParchmentBackgroundDark,
+    surfaceBright = ParchmentSurfaceVariantDark,
+    surfaceContainerLowest = ParchmentBackgroundDark,
+    surfaceContainerLow = ParchmentSurfaceDark,
+    surfaceContainer = ParchmentSurfaceDark,
+    surfaceContainerHigh = ParchmentSurfaceDark,
+    surfaceContainerHighest = ParchmentSurfaceVariantDark,
+    outline = ParchmentOutlineDark,
+    outlineVariant = ParchmentOutlineVariantDark
 )
 
 @Composable
 fun TodoTheme(
     content: @Composable () -> Unit
 ) {
-    val darkTheme = isSystemInDarkTheme()
-    val colorScheme = when {
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
-    }
-
     MaterialTheme(
-        colorScheme = colorScheme,
+        colorScheme = if (isSystemInDarkTheme()) DarkColorScheme else LightColorScheme,
         typography = Typography,
         content = content
     )

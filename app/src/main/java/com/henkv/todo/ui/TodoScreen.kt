@@ -3,6 +3,7 @@ package com.henkv.todo.ui
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -21,7 +23,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
@@ -39,12 +41,14 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -89,6 +93,8 @@ fun TodoApp(viewModel: TodoViewModel = viewModel()) {
     var newTodoText by rememberSaveable { mutableStateOf("") }
     var showAddCategoryDialog by rememberSaveable { mutableStateOf(false) }
     var categoryPendingDelete by rememberSaveable { mutableStateOf<Long?>(null) }
+    var todoPendingEdit by remember { mutableStateOf<TodoEntity?>(null) }
+    var todoPendingDetails by remember { mutableStateOf<TodoEntity?>(null) }
     var menuOpen by remember { mutableStateOf(false) }
 
     val exportLauncher = rememberLauncherForActivityResult(
@@ -126,13 +132,19 @@ fun TodoApp(viewModel: TodoViewModel = viewModel()) {
     }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = { Text("To-Do") },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    titleContentColor = MaterialTheme.colorScheme.onSurface,
+                    actionIconContentColor = MaterialTheme.colorScheme.onSurface
+                ),
                 actions = {
                     IconButton(onClick = { menuOpen = true }) {
-                        Icon(Icons.Default.MoreVert, contentDescription = "Menu")
+                        Icon(Icons.Default.MoreVert, contentDescription = "Algemeen menu")
                     }
                     DropdownMenu(
                         expanded = menuOpen,
@@ -169,37 +181,39 @@ fun TodoApp(viewModel: TodoViewModel = viewModel()) {
         },
         bottomBar = {
             if (selectedId != null) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    OutlinedTextField(
-                        value = newTodoText,
-                        onValueChange = { newTodoText = it },
-                        modifier = Modifier.weight(1f),
-                        placeholder = { Text("Nieuwe actie") },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                        keyboardActions = KeyboardActions(
-                            onDone = {
-                                if (newTodoText.isNotBlank()) {
-                                    viewModel.addTodo(newTodoText)
-                                    newTodoText = ""
-                                }
-                            }
-                        )
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Button(
-                        onClick = {
-                            viewModel.addTodo(newTodoText)
-                            newTodoText = ""
-                        },
-                        enabled = newTodoText.isNotBlank()
+                Surface(color = MaterialTheme.colorScheme.surfaceVariant) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Toevoegen")
+                        OutlinedTextField(
+                            value = newTodoText,
+                            onValueChange = { newTodoText = it },
+                            modifier = Modifier.weight(1f),
+                            placeholder = { Text("Nieuwe actie") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                            keyboardActions = KeyboardActions(
+                                onDone = {
+                                    if (newTodoText.isNotBlank()) {
+                                        viewModel.addTodo(newTodoText)
+                                        newTodoText = ""
+                                    }
+                                }
+                            )
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Button(
+                            onClick = {
+                                viewModel.addTodo(newTodoText)
+                                newTodoText = ""
+                            },
+                            enabled = newTodoText.isNotBlank()
+                        ) {
+                            Text("Toevoegen")
+                        }
                     }
                 }
             }
@@ -215,6 +229,8 @@ fun TodoApp(viewModel: TodoViewModel = viewModel()) {
             TodoList(
                 todos = todos,
                 onToggle = { viewModel.toggleTodo(it) },
+                onEdit = { todoPendingEdit = it },
+                onOpenDetails = { todoPendingDetails = it },
                 onDelete = { viewModel.deleteTodo(it) },
                 onMove = { from, to -> viewModel.moveTodo(from, to) }
             )
@@ -238,6 +254,24 @@ fun TodoApp(viewModel: TodoViewModel = viewModel()) {
                 viewModel.deleteCategory(pendingDelete)
                 categoryPendingDelete = null
             }
+        )
+    }
+
+    val editingTodo = todoPendingEdit
+    if (editingTodo != null) {
+        EditTodoDialog(
+            todo = editingTodo,
+            onDismiss = { todoPendingEdit = null },
+            onConfirm = { title -> viewModel.renameTodo(editingTodo.id, title) }
+        )
+    }
+
+    val detailsTodo = todoPendingDetails
+    if (detailsTodo != null) {
+        TodoDetailsDialog(
+            todo = detailsTodo,
+            onDismiss = { todoPendingDetails = null },
+            onConfirm = { details -> viewModel.updateTodoDetails(detailsTodo.id, details) }
         )
     }
 }
@@ -269,6 +303,8 @@ private fun CategoryTabs(
         ScrollableTabRow(
             selectedTabIndex = selectedTabIndex,
             modifier = Modifier.weight(1f),
+            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+            contentColor = MaterialTheme.colorScheme.onSurface,
             edgePadding = 8.dp,
             indicator = { tabPositions ->
                 if (tabPositions.isNotEmpty()) {
@@ -297,6 +333,8 @@ private fun CategoryTabs(
 private fun TodoList(
     todos: List<TodoEntity>,
     onToggle: (TodoEntity) -> Unit,
+    onEdit: (TodoEntity) -> Unit,
+    onOpenDetails: (TodoEntity) -> Unit,
     onDelete: (TodoEntity) -> Unit,
     onMove: (Int, Int) -> Unit
 ) {
@@ -328,6 +366,8 @@ private fun TodoList(
             TodoRow(
                 todo = todo,
                 onToggle = { onToggle(todo) },
+                onEdit = { onEdit(todo) },
+                onOpenDetails = { onOpenDetails(todo) },
                 onDelete = { onDelete(todo) },
                 modifier = Modifier
                     .offset { IntOffset(0, offsetY.roundToInt()) }
@@ -367,7 +407,7 @@ private fun TodoList(
                     )
                 }
             )
-            HorizontalDivider()
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         }
     }
 }
@@ -376,14 +416,19 @@ private fun TodoList(
 private fun TodoRow(
     todo: TodoEntity,
     onToggle: () -> Unit,
+    onEdit: () -> Unit,
+    onOpenDetails: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
     dragHandleModifier: Modifier = Modifier
 ) {
+    var actionMenuOpen by remember { mutableStateOf(false) }
+
     Row(
         modifier = modifier
             .fillMaxWidth()
             .height(TodoRowHeight)
+            .clickable(onClick = onOpenDetails)
             .padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -403,8 +448,38 @@ private fun TodoRow(
                 MaterialTheme.colorScheme.onSurface
             }
         )
-        IconButton(onClick = onDelete) {
-            Icon(Icons.Default.Delete, contentDescription = "Actie verwijderen")
+        if (todo.details.isNotBlank()) {
+            Icon(
+                imageVector = Icons.Default.Description,
+                contentDescription = "Blad met details",
+                modifier = Modifier.size(20.dp),
+                tint = MaterialTheme.colorScheme.primary
+            )
+            Spacer(Modifier.width(4.dp))
+        }
+        Box {
+            IconButton(onClick = { actionMenuOpen = true }) {
+                Icon(Icons.Default.MoreVert, contentDescription = "Actiemenu")
+            }
+            DropdownMenu(
+                expanded = actionMenuOpen,
+                onDismissRequest = { actionMenuOpen = false }
+            ) {
+                DropdownMenuItem(
+                    text = { Text("Omschrijving bewerken") },
+                    onClick = {
+                        actionMenuOpen = false
+                        onEdit()
+                    }
+                )
+                DropdownMenuItem(
+                    text = { Text("Verwijderen") },
+                    onClick = {
+                        actionMenuOpen = false
+                        onDelete()
+                    }
+                )
+            }
         }
         Box(
             modifier = dragHandleModifier
@@ -434,6 +509,7 @@ private fun AddCategoryDialog(
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it },
+                modifier = Modifier.fillMaxWidth(),
                 label = { Text("Naam") },
                 singleLine = true
             )
@@ -447,6 +523,89 @@ private fun AddCategoryDialog(
                 enabled = name.isNotBlank()
             ) {
                 Text("Toevoegen")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Annuleren")
+            }
+        }
+    )
+}
+
+@Composable
+private fun EditTodoDialog(
+    todo: TodoEntity,
+    onDismiss: () -> Unit,
+    onConfirm: (String) -> Unit
+) {
+    var title by remember(todo.id) { mutableStateOf(todo.title) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Omschrijving bewerken") },
+        text = {
+            OutlinedTextField(
+                value = title,
+                onValueChange = { title = it },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Omschrijving") },
+                singleLine = true
+            )
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    onConfirm(title)
+                    onDismiss()
+                },
+                enabled = title.isNotBlank()
+            ) {
+                Text("Opslaan")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Annuleren")
+            }
+        }
+    )
+}
+
+@Composable
+private fun TodoDetailsDialog(
+    todo: TodoEntity,
+    onDismiss: () -> Unit,
+    onConfirm: (String) -> Unit
+) {
+    var details by remember(todo.id) { mutableStateOf(todo.details) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = todo.title,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        },
+        text = {
+            OutlinedTextField(
+                value = details,
+                onValueChange = { details = it },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Details") },
+                placeholder = { Text("Bijvoorbeeld een notitie, adres of herinnering") },
+                minLines = 4,
+                maxLines = 8
+            )
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    onConfirm(details)
+                    onDismiss()
+                }
+            ) {
+                Text("Opslaan")
             }
         },
         dismissButton = {
